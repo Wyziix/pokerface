@@ -31,11 +31,11 @@ pub struct Style {
 }
 
 pub const STYLES: [Style; 5] = [
-    Style { name: "Марта", kind: "осторожный", vpip: 0.17, pfr: 0.12, threebet: 0.04, value: 0.80, bluff: 0.08, loose: -0.06, size: (0.45, 0.70), memory: 0.7, chaos: 0.0 },
-    Style { name: "Руслан", kind: "агрессивный", vpip: 0.34, pfr: 0.27, threebet: 0.12, value: 0.88, bluff: 0.30, loose: 0.02, size: (0.60, 1.00), memory: 1.0, chaos: 0.0 },
-    Style { name: "Тихон", kind: "коллер", vpip: 0.48, pfr: 0.06, threebet: 0.02, value: 0.45, bluff: 0.05, loose: 0.13, size: (0.35, 0.60), memory: 0.3, chaos: 0.0 },
-    Style { name: "Жанна", kind: "блефер", vpip: 0.36, pfr: 0.24, threebet: 0.11, value: 0.75, bluff: 0.55, loose: 0.0, size: (0.65, 1.10), memory: 1.0, chaos: 0.0 },
-    Style { name: "Оскар", kind: "случайный", vpip: 0.35, pfr: 0.15, threebet: 0.07, value: 0.60, bluff: 0.25, loose: 0.03, size: (0.30, 1.20), memory: 0.5, chaos: 0.45 },
+    Style { name: "#131807", kind: "осторожный", vpip: 0.17, pfr: 0.12, threebet: 0.04, value: 0.80, bluff: 0.08, loose: -0.06, size: (0.45, 0.70), memory: 0.7, chaos: 0.0 },
+    Style { name: "#29280", kind: "агрессивный", vpip: 0.34, pfr: 0.27, threebet: 0.12, value: 0.88, bluff: 0.30, loose: 0.02, size: (0.60, 1.00), memory: 1.0, chaos: 0.0 },
+    Style { name: "#152979", kind: "коллер", vpip: 0.48, pfr: 0.06, threebet: 0.02, value: 0.45, bluff: 0.05, loose: 0.13, size: (0.35, 0.60), memory: 0.3, chaos: 0.0 },
+    Style { name: "#153198", kind: "блефер", vpip: 0.36, pfr: 0.24, threebet: 0.11, value: 0.75, bluff: 0.55, loose: 0.0, size: (0.65, 1.10), memory: 1.0, chaos: 0.0 },
+    Style { name: "#143228", kind: "случайный", vpip: 0.35, pfr: 0.15, threebet: 0.07, value: 0.60, bluff: 0.25, loose: 0.03, size: (0.30, 1.20), memory: 0.5, chaos: 0.45 },
 ];
 
 /// Эквити против случайных рук, быстрая грубая оценка.

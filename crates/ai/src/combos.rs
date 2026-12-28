@@ -80,12 +80,20 @@ pub struct BoardStrength {
     pub board: u64,
     pub made: Box<[f32; N]>,
     pub eff: Box<[f32; N]>,
+    /// `eff`, округлённая до одной из BUCKETS ступеней: для быстрых гистограмм.
+    pub bucket: Box<[u8; N]>,
+}
+
+pub const BUCKETS: usize = 128;
+
+fn buckets(eff: &[f32; N]) -> Box<[u8; N]> {
+    Box::new(eff.map(|s| ((s * BUCKETS as f32) as usize).min(BUCKETS - 1) as u8))
 }
 
 impl BoardStrength {
     pub fn preflop() -> Self {
         let pre = Box::new(COMBOS.pre);
-        BoardStrength { board: 0, made: pre.clone(), eff: pre }
+        BoardStrength { board: 0, made: pre.clone(), bucket: buckets(&pre), eff: pre }
     }
 
     pub fn new(board: u64) -> Self {
@@ -115,7 +123,7 @@ impl BoardStrength {
             }
             a = b;
         }
-        BoardStrength { board, made, eff }
+        BoardStrength { board, made, bucket: buckets(&eff), eff }
     }
 }
 

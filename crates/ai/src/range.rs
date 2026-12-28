@@ -1,7 +1,7 @@
 //! Диапазон соперника: вес каждой из 1326 комбинаций, уточняемый каждым его ходом.
 
 use crate::{
-    combos::{BoardStrength, COMBOS, N},
+    combos::{BoardStrength, BUCKETS, COMBOS, N},
     dossier::{bet_ratio, size_bucket, Read},
 };
 use engine::{Action, ActionRec, Street};
@@ -56,22 +56,20 @@ fn model(a: &ActionRec, r: &Read, late: f32) -> ActionModel {
 /// Место каждой комбинации внутри диапазона: 0 — худшая из тех, что у игрока могут быть, 1 — лучшая.
 /// Частоты в досье относятся к текущему диапазону игрока, а не ко всем рукам вообще.
 pub fn quantiles(w: &Weights, strength: &BoardStrength) -> Weights {
-    const B: usize = 128;
-    let bucket = |s: f32| ((s * B as f32) as usize).min(B - 1);
-    let mut hist = [0.0f32; B];
-    for i in 0..N {
-        hist[bucket(strength.eff[i])] += w[i];
+    let mut hist = [0.0f32; BUCKETS];
+    for (&b, &x) in strength.bucket.iter().zip(w.iter()) {
+        hist[b as usize % BUCKETS] += x;
     }
     let total: f32 = hist.iter().sum::<f32>().max(1e-9);
-    let mut mid = [0.0f32; B];
     let mut acc = 0.0;
-    for b in 0..B {
-        mid[b] = (acc + hist[b] * 0.5) / total;
-        acc += hist[b];
+    for h in &mut hist {
+        let x = *h;
+        *h = (acc + x * 0.5) / total;
+        acc += x;
     }
     let mut q: Weights = Box::new([0.0; N]);
-    for i in 0..N {
-        q[i] = mid[bucket(strength.eff[i])];
+    for (q, &b) in q.iter_mut().zip(strength.bucket.iter()) {
+        *q = hist[b as usize % BUCKETS];
     }
     q
 }
@@ -83,15 +81,22 @@ pub fn update(w: &mut Weights, a: &ActionRec, r: &Read, strength: &BoardStrength
     if a.action == Action::Fold {
         return;
     }
-    let mut s = quantiles(w, strength);
-    if a.street > Street::Preflop {
-        // Свою ставку игрок делает по силе руки на борде, а ответ на чужую — ещё и смотря,
-        // что могло бы быть у него вместо неё. Доля 0.5 подобрана симуляцией.
-        let rel = if a.to_call == 0 { 0.0 } else { 0.5 };
-        for i in 0..N {
-            s[i] = rel * s[i] + (1.0 - rel) * strength.eff[i];
+    // Свою ставку игрок делает по силе руки на борде, а ответ на чужую — ещё и смотря,
+    // что могло бы быть у него вместо неё. Доля 0.5 подобрана симуляцией.
+    let mixed;
+    let s: &[f32; N] = if a.street == Street::Preflop {
+        mixed = quantiles(w, strength);
+        &mixed
+    } else if a.to_call == 0 {
+        &strength.eff
+    } else {
+        let mut q = quantiles(w, strength);
+        for (q, e) in q.iter_mut().zip(strength.eff.iter()) {
+            *q = 0.5 * *q + 0.5 * e;
         }
-    }
+        mixed = q;
+        &mixed
+    };
     match a.action {
         Action::Fold => {}
         Action::RaiseTo(_) => {

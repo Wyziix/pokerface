@@ -1,7 +1,9 @@
 //! Холст с виртуальными координатами 1920x1080 и рисование карт, фишек, кнопок.
 
 use eframe::egui::{
-    self, epaint::EllipseShape, pos2, vec2, Align2, Color32, CornerRadius, FontFamily, FontId, Pos2, Rect, Response,
+    self,
+    epaint::{EllipseShape, Mesh, PathShape, PathStroke},
+    pos2, vec2, Align2, Color32, CornerRadius, FontFamily, FontId, Pos2, Rect, Response,
     Sense, Shape, Stroke, StrokeKind, Ui, Vec2,
 };
 use engine::Card;
@@ -17,7 +19,6 @@ pub const GOLD: Color32 = Color32::from_rgb(232, 188, 88);
 pub const RED: Color32 = Color32::from_rgb(178, 62, 56);
 pub const GREEN: Color32 = Color32::from_rgb(38, 128, 84);
 pub const BLUE: Color32 = Color32::from_rgb(38, 96, 158);
-pub const FELT: Color32 = Color32::from_rgb(30, 108, 70);
 /// Серии графика (проверены на различимость на тёмном фоне).
 pub const SERIES_ME: Color32 = Color32::from_rgb(0x33, 0x8c, 0xed);
 pub const SERIES_AI: Color32 = Color32::from_rgb(0xe7, 0x66, 0x24);
@@ -103,7 +104,26 @@ impl<'a> Cv<'a> {
     pub fn line(&self, a: Pos2, b: Pos2, w: f32, c: Color32) {
         self.ui.painter().line_segment([self.p(a), self.p(b)], Stroke::new(w * self.s, c));
     }
-    fn poly(&self, pts: &[Pos2], c: Color32) {
+    /// Ломаная одной линией, без стыков.
+    pub fn path(&self, pts: &[Pos2], closed: bool, w: f32, c: Color32) {
+        let points = pts.iter().map(|&p| self.p(p)).collect();
+        self.ui.painter().add(PathShape { points, closed, fill: Color32::TRANSPARENT, stroke: PathStroke::new(w * self.s, c) });
+    }
+    /// Лента между двумя кривыми с плавным переходом цвета от верхней к нижней.
+    pub fn ribbon(&self, pts: &[(Pos2, Pos2)], top: Color32, bottom: Color32) {
+        let mut m = Mesh::default();
+        for (i, &(a, b)) in pts.iter().enumerate() {
+            m.colored_vertex(self.p(a), top);
+            m.colored_vertex(self.p(b), bottom);
+            if i > 0 {
+                let k = 2 * i as u32;
+                m.add_triangle(k - 2, k - 1, k);
+                m.add_triangle(k - 1, k, k + 1);
+            }
+        }
+        self.ui.painter().add(m);
+    }
+    pub fn poly(&self, pts: &[Pos2], c: Color32) {
         self.ui.painter().add(Shape::convex_polygon(pts.iter().map(|&p| self.p(p)).collect(), c, Stroke::NONE));
     }
 
@@ -234,47 +254,92 @@ impl<'a> Cv<'a> {
         }
     }
 
+    /// Белая кнопка с кружком слева. `on` заполняет кружок: ход выбран заранее.
+    pub fn radio(&self, r: Rect, label: &str, size: f32, on: bool, enabled: bool) -> bool {
+        let resp = self.hit(r, ("radio", r.min.x as i32, r.min.y as i32), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+        let mut fill = Color32::from_rgb(232, 236, 240);
+        if !enabled {
+            fill = Color32::from_rgb(150, 156, 160);
+        } else if resp.is_pointer_button_down_on() {
+            fill = Color32::from_rgb(200, 206, 212);
+        } else if resp.hovered() {
+            fill = Color32::WHITE;
+        }
+        self.fill(r, 5.0, fill);
+        if resp.has_focus() {
+            self.stroke(r, 5.0, 2.5, GOLD);
+        }
+        let c = pos2(r.min.x + 27.0, r.center().y);
+        let dot = if enabled { Color32::from_rgb(202, 208, 213) } else { Color32::from_rgb(134, 140, 144) };
+        self.circle(c, 9.0, dot);
+        if on {
+            self.circle(c, 6.0, GREEN);
+        }
+        let ink = if enabled { Color32::from_rgb(52, 58, 64) } else { Color32::from_rgb(104, 110, 114) };
+        self.text_fit(pos2(r.min.x + 47.0, c.y), Align2::LEFT_CENTER, label, size, ink, true, r.width() - 58.0);
+        enabled && resp.clicked()
+    }
+
+    /// Рубашка: белая карта с сине-фиолетовой сеткой и ромбами.
+    fn back(&self, r: Rect) {
+        let w = r.width();
+        let ink = Color32::from_rgb(86, 84, 172);
+        self.fill(r, w * 0.07, Color32::from_rgb(240, 241, 247));
+        let inner = r.shrink(w * 0.045);
+        self.fill(inner, 0.0, Color32::from_rgb(214, 214, 238));
+        let painter = self.ui.painter().with_clip_rect(self.r(inner).intersect(self.ui.clip_rect()));
+        let stroke = Stroke::new(w * 0.022 * self.s, ink);
+        let (h, gap) = (inner.height(), w * 0.075);
+        let n = ((inner.width() + h) / gap) as i32 + 1;
+        for i in 0..n {
+            let x = inner.min.x - h + i as f32 * gap;
+            painter.line_segment([self.p(pos2(x, inner.min.y)), self.p(pos2(x + h, inner.max.y))], stroke);
+            painter.line_segment([self.p(pos2(x + h, inner.min.y)), self.p(pos2(x, inner.max.y))], stroke);
+        }
+        for k in [-1.0, 1.0] {
+            let c = r.center() + vec2(0.0, k * h * 0.235);
+            let d = vec2(w * 0.38, h * 0.19);
+            self.poly(&[c - vec2(0.0, d.y), c + vec2(d.x, 0.0), c + vec2(0.0, d.y), c - vec2(d.x, 0.0)], Color32::from_rgb(240, 241, 247));
+            self.suit(c, w * 0.09, 3, ink);
+        }
+    }
+
     pub fn card(&self, r: Rect, card: Option<Card>, dim: bool) {
         let w = r.width();
-        self.fill(r.translate(vec2(0.0, w * 0.03)), w * 0.09, Color32::from_black_alpha(70));
+        self.fill(r.translate(vec2(0.0, w * 0.03)), w * 0.07, Color32::from_black_alpha(70));
         let Some(c) = card else {
-            // Рубашка
-            self.fill(r, w * 0.09, Color32::from_rgb(226, 228, 224));
-            let inner = r.shrink(w * 0.06);
-            self.fill(inner, w * 0.06, Color32::from_rgb(38, 62, 96));
-            self.stroke(inner.shrink(w * 0.07), w * 0.04, w * 0.02, Color32::from_rgb(98, 128, 170));
-            self.suit(inner.center(), w * 0.16, 3, Color32::from_rgb(98, 128, 170));
+            self.back(r);
             return;
         };
         let red = c.suit() == 1 || c.suit() == 2;
-        let mut face = Color32::from_rgb(250, 250, 247);
-        let mut ink = if red { Color32::from_rgb(200, 32, 38) } else { Color32::from_rgb(22, 25, 27) };
+        let mut face = Color32::from_rgb(244, 247, 250);
+        let mut ink = if red { Color32::from_rgb(206, 34, 38) } else { Color32::from_rgb(20, 30, 32) };
         if dim {
             face = face.lerp_to_gamma(Color32::from_rgb(40, 60, 50), 0.45);
             ink = ink.lerp_to_gamma(Color32::from_rgb(40, 60, 50), 0.3);
         }
-        self.fill(r, w * 0.09, face);
+        self.fill(r, w * 0.07, face);
         let rank = if c.rank_char() == 'T' { "10".to_string() } else { c.rank_char().to_string() };
-        let at = pos2(r.min.x + w * 0.27, r.min.y + w * 0.30);
-        self.text_fit(at, Align2::CENTER_CENTER, &rank, w * 0.46, ink, true, w * 0.42);
-        self.suit(pos2(at.x, at.y + w * 0.36), w * 0.115, c.suit(), ink);
-        self.suit(pos2(r.max.x - w * 0.35, r.max.y - w * 0.37), w * 0.27, c.suit(), ink);
+        let x = r.center().x;
+        self.text_fit(pos2(x, r.min.y + r.height() * 0.31), Align2::CENTER_CENTER, &rank, w * 0.62, ink, false, w * 0.8);
+        self.suit(pos2(x, r.min.y + r.height() * 0.73), w * 0.19, c.suit(), ink);
     }
 
-    /// Стопка фишек и сумма справа.
-    pub fn chips(&self, p: Pos2, amount: i64, bb: i64) {
-        let tone = match amount / bb.max(1) {
-            0..=3 => Color32::from_rgb(196, 200, 196),
-            4..=19 => Color32::from_rgb(196, 58, 52),
-            20..=74 => Color32::from_rgb(52, 104, 184),
-            _ => Color32::from_rgb(34, 36, 38),
-        };
-        for k in 0..3 {
-            let c = p - vec2(0.0, k as f32 * 5.0);
-            self.ellipse(c + vec2(0.0, 2.5), vec2(17.0, 11.0), tone.lerp_to_gamma(Color32::BLACK, 0.45));
-            self.ellipse(c, vec2(17.0, 11.0), tone);
-        }
-        self.ellipse(p - vec2(0.0, 10.0), vec2(10.0, 6.0), tone.lerp_to_gamma(Color32::WHITE, 0.35));
-        self.text(p + vec2(25.0, -4.0), Align2::LEFT_CENTER, &crate::money(amount), 21.0, TEXT, true);
+    /// Оранжевая фишка-значок.
+    pub fn coin(&self, c: Pos2, r: f32) {
+        self.circle(c, r, Color32::from_rgb(232, 142, 52));
+        self.ring(c, r * 0.66, r * 0.16, Color32::from_rgb(112, 58, 14));
+        self.circle(c, r * 0.24, Color32::from_rgb(112, 58, 14));
+    }
+
+    /// Тёмная плашка с фишкой и суммой, `c` — центр.
+    pub fn pill(&self, c: Pos2, label: &str) {
+        let size = 19.0;
+        let w = self.ui.painter().layout_no_wrap(label.into(), font(size * self.s, true), TEXT).size().x / self.s;
+        let r = Rect::from_center_size(c, vec2(w + 46.0, 32.0));
+        self.fill(r, 6.0, Color32::from_rgba_unmultiplied(22, 34, 24, 205));
+        self.coin(pos2(r.min.x + 19.0, c.y), 9.0);
+        self.text(pos2(r.min.x + 34.0, c.y), Align2::LEFT_CENTER, label, size, TEXT, true);
     }
 }

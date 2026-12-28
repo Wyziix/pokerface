@@ -78,6 +78,7 @@ fn main() {
             "--position" => brain.position = val().parse().unwrap_or_else(|_| fail("--position: нужно число")),
             "--margin" => brain.margin = val().parse().unwrap_or_else(|_| fail("--margin: нужно число")),
             "--z" => brain.z = val().parse().unwrap_or_else(|_| fail("--z: нужно число")),
+            "--sure" => brain.sure = val().parse().unwrap_or_else(|_| fail("--sure: нужно число")),
             "--calibration" => calibrate = true,
             "--no-dossier" => brain.use_dossier = false,
             "--json" => json = Some(val()),

@@ -9,7 +9,8 @@ use crate::{
     money,
     store::Mode,
 };
-use eframe::egui::{self, pos2, Align2, Color32};
+use eframe::egui::{self, pos2, Align2, Color32, Rect};
+use std::time::{Duration, Instant};
 use engine::{Action, Chips, PublicEvent, Street, SEATS};
 
 #[derive(Default)]
@@ -17,6 +18,40 @@ pub struct TableView {
     /// Положение ползунка рейза 0..1 и ход, для которого оно задано.
     raise: f32,
     raise_for: Option<(u64, usize)>,
+    /// Ход, выбранный заранее, и раздача, к которой он относится.
+    pre: Option<(Pre, u64)>,
+    result: Option<String>,
+    /// Чей ход идёт и когда начался: для часов на табличке.
+    turn: Option<((u64, usize), Instant)>,
+}
+
+/// Кнопки, которые можно нажать до своего хода. Срабатывают один раз.
+#[derive(Clone, Copy, PartialEq)]
+enum Pre {
+    Check,
+    CallAny,
+    CheckFold,
+    Fold,
+}
+
+impl Pre {
+    const ALL: [(Pre, &'static str); 4] =
+        [(Pre::Check, "ЧЕК"), (Pre::CallAny, "КОЛЛ ЛЮБОЙ"), (Pre::CheckFold, "ЧЕК / ФОЛД"), (Pre::Fold, "ФОЛД")];
+
+    /// Что делать, когда ход дошёл. None: условие не выполнено, решает игрок.
+    fn action(self, can_check: bool) -> Option<Action> {
+        match self {
+            Pre::Check => can_check.then_some(Action::Check),
+            Pre::CallAny => Some(if can_check { Action::Check } else { Action::Call }),
+            // Бесплатно карты не сбрасываем.
+            Pre::CheckFold | Pre::Fold => Some(if can_check { Action::Check } else { Action::Fold }),
+        }
+    }
+}
+
+/// Место белых кнопок: два ряда по две.
+fn cell(i: usize) -> Rect {
+    rect(998.0 + (i % 2) as f32 * 256.0, 934.0 + (i / 2) as f32 * 62.0, 250.0, 56.0)
 }
 
 /// Округляет рейз до половины малого блайнда, не выходя за границы.
@@ -41,8 +76,19 @@ impl TableView {
             cards: if i == HERO { mine } else { holes.and_then(|h| h[i]).filter(|_| shown[i]) },
         });
         {
-            let stage = cv.sub(rect(0.0, 64.0, 1520.0, 816.0), scene::SIZE);
-            scene::draw(&stage, g.hand.as_ref(), &seats, &g.stacks, g.def().bb);
+            let key = g.hand.as_ref().filter(|h| !h.is_over()).map(|h| (g.hands, h.actions().len()));
+            if key != self.turn.map(|t| t.0) {
+                self.turn = key.map(|k| (k, Instant::now()));
+            }
+            let clock = self.turn.map(|t| t.1.elapsed().as_secs_f32());
+            if clock.is_some() {
+                cv.ui.ctx().request_repaint_after(Duration::from_millis(100));
+            }
+            let stage = cv.sub(rect(0.0, 64.0, 1520.0, 1016.0), scene::SIZE);
+            scene::draw(&stage, g.hand.as_ref(), &seats, &g.stacks, clock);
+        }
+        if let Some(t) = g.hand.as_ref().and_then(|h| scene::outcome(h, &|s| Game::name(s).into())) {
+            self.result = Some(format!("[№{}] {t}", g.hands));
         }
         self.log(cv, g, overlay_on, opacity);
         self.bar(cv, g, over);
@@ -100,35 +146,59 @@ impl TableView {
         }
     }
 
-    fn bar(&mut self, cv: &mut Cv, g: &mut Game, over: bool) {
-        cv.fill(rect(0.0, 880.0, 1520.0, 200.0), 0.0, Color32::from_rgb(16, 21, 18));
-        cv.line(pos2(0.0, 880.0), pos2(1520.0, 880.0), 1.0, LINE);
-        let center = pos2(760.0, 980.0);
+    /// Белая строка слева внизу: чем кончилась последняя раздача.
+    fn last_result(&self, cv: &Cv, g: &Game) {
+        let r = rect(24.0, 996.0, 520.0, 56.0);
+        let white = Color32::from_rgb(232, 236, 240);
         if let Some(n) = &g.notice {
-            cv.text(pos2(760.0, 906.0), Align2::CENTER_CENTER, n, 17.0, GOLD, false);
+            cv.fill(rect(24.0, 934.0, 520.0, 56.0), 5.0, white);
+            cv.text_fit(pos2(42.0, 962.0), Align2::LEFT_CENTER, n, 17.0, Color32::from_rgb(168, 40, 40), true, 484.0);
         }
+        let Some(t) = &self.result else { return };
+        cv.fill(r, 5.0, white);
+        cv.text_fit(pos2(42.0, 1024.0), Align2::LEFT_CENTER, t, 17.0, Color32::from_rgb(70, 76, 82), false, 484.0);
+    }
+
+    fn bar(&mut self, cv: &mut Cv, g: &mut Game, over: bool) {
+        self.last_result(cv, g);
         if over {
-            let first = g.hand.is_none();
-            let label = if first { "Раздать карты" } else { "Следующая раздача" };
-            let go = cv.button(rect(600.0, 940.0, 320.0, 80.0), label, 24.0, Paint { fill: GREEN, text: TEXT }, true);
+            self.pre = None;
+            let label = if g.hand.is_none() { "РАЗДАТЬ КАРТЫ" } else { "СЛЕДУЮЩАЯ РАЗДАЧА" };
+            let go = cv.radio(cell(0).union(cell(1)), label, 21.0, false, true);
             let key = cv.ui.input(|i| i.key_pressed(egui::Key::Space) || i.key_pressed(egui::Key::Enter));
             if go || key {
                 g.deal();
             }
             return;
         }
-        let h = g.hand.as_ref().unwrap();
-        let to_act = h.to_act().unwrap();
         if g.mode == Mode::Auto {
-            let t = if to_act == HERO { "ИИ решает за вас".into() } else { format!("Ходит {}", Game::name(to_act)) };
-            cv.text(center, Align2::CENTER_CENTER, &t, 24.0, MUTED, false);
+            self.pre = None;
+            let r = cell(2).union(cell(3));
+            cv.fill(r, 5.0, Color32::from_rgba_unmultiplied(14, 15, 17, 225));
+            cv.text(r.center(), Align2::CENTER_CENTER, "ИИ играет за вас", 20.0, TEXT, true);
             return;
         }
+        let h = g.hand.as_ref().unwrap();
         if !g.my_turn() {
-            cv.text(center, Align2::CENTER_CENTER, &format!("Ходит {}", Game::name(to_act)), 24.0, MUTED, false);
+            let me = h.seats()[HERO];
+            if me.folded || me.stack == 0 {
+                return;
+            }
+            for (i, (p, label)) in Pre::ALL.into_iter().enumerate() {
+                let on = self.pre == Some((p, g.hands));
+                if cv.radio(cell(i), label, 19.0, on, true) {
+                    self.pre = (!on).then_some((p, g.hands));
+                }
+            }
             return;
         }
         let l = h.legal(HERO);
+        if let Some((p, hand)) = self.pre.take() {
+            if let Some(a) = p.action(l.can_check).filter(|_| hand == g.hands) {
+                g.act(a);
+                return;
+            }
+        }
         let me = h.seats()[HERO];
         let (sb, bb, pot, bet) = (g.def().sb, g.def().bb, h.pot(), h.view(HERO).current_bet);
         let key = (g.hands, h.actions().len());
@@ -152,40 +222,43 @@ impl TableView {
         }
         let mut act = None;
         if l.can_raise && l.max_raise_to > l.min_raise_to {
+            cv.fill(rect(560.0, 934.0, 426.0, 118.0), 5.0, Color32::from_rgba_unmultiplied(14, 15, 17, 225));
             for (i, (n, v)) in presets.iter().enumerate() {
-                if cv.button(rect(760.0 + i as f32 * 116.0, 892.0, 108.0, 42.0), n, 17.0, PLAIN, true) {
+                if cv.button(rect(570.0 + i as f32 * 102.5, 944.0, 98.0, 42.0), n, 16.0, PLAIN, true) {
                     self.raise = to_pos(*v);
                 }
             }
-            cv.slider(rect(1240.0, 892.0, 244.0, 42.0), "raise", &mut self.raise);
+            cv.slider(rect(588.0, 992.0, 370.0, 34.0), "raise", &mut self.raise);
+            cv.text(pos2(773.0, 1038.0), Align2::CENTER_CENTER, "F фолд, C чек или колл, R рейз", 14.0, MUTED, false);
         }
         let t = self.raise as f64;
         let to = if t >= 0.999 { l.max_raise_to } else { snap(l.min_raise_to as f64 + t * t * span, sb, l.min_raise_to, l.max_raise_to) };
-        let row = |i: f32| rect(24.0 + i * 368.0, 948.0, 352.0, 108.0);
-        if cv.button(row(0.0), "Фолд", 28.0, Paint { fill: RED, text: TEXT }, !l.can_check) {
-            act = Some(Action::Fold);
-        }
         let all_in_call = l.call > 0 && l.call == me.stack;
         let (label, quiet) = if l.can_check {
-            ("Чек".to_string(), Action::Check)
+            ("ЧЕК".to_string(), Action::Check)
         } else if all_in_call {
-            (format!("Колл ва-банк {}", money(l.call)), Action::Call)
+            (format!("КОЛЛ ВА-БАНК {}", money(l.call)), Action::Call)
         } else {
-            (format!("Колл {}", money(l.call)), Action::Call)
+            (format!("КОЛЛ {}", money(l.call)), Action::Call)
         };
-        if cv.button(row(1.0), &label, 28.0, Paint { fill: BLUE, text: TEXT }, true) {
+        if cv.radio(cell(0), &label, 19.0, false, true) {
             act = Some(quiet);
         }
-        let word = if bet == 0 { "Бет" } else { "Рейз до" };
-        let label = if l.can_raise { format!("{word} {}", money(to)) } else { "Рейз".into() };
-        if cv.button(row(2.0), &label, 28.0, Paint { fill: GREEN, text: TEXT }, l.can_raise) {
+        let word = if bet == 0 { "БЕТ" } else { "РЕЙЗ ДО" };
+        let label = if l.can_raise { format!("{word} {}", money(to)) } else { "РЕЙЗ".into() };
+        if cv.radio(cell(1), &label, 19.0, false, l.can_raise) {
             act = Some(Action::RaiseTo(to));
         }
-        if cv.button(row(3.0), "Ва-банк", 28.0, Paint { fill: GOLD, text: BG }, l.can_raise) {
+        if cv.radio(cell(3), "ФОЛД", 19.0, false, !l.can_check) {
+            act = Some(Action::Fold);
+        }
+        if cv.radio(cell(2), "ВА-БАНК", 19.0, false, l.can_raise) {
             act = Some(Action::RaiseTo(l.max_raise_to));
         }
-        cv.text(pos2(24.0, 913.0), Align2::LEFT_CENTER, &format!("Ваш ход. В банке {}", money(pot)), 20.0, TEXT, true);
-        cv.text(pos2(400.0, 913.0), Align2::LEFT_CENTER, "Клавиши: F фолд, C чек/колл, R рейз", 15.0, MUTED, false);
+        // До моего хода на этом месте были другие кнопки: клик, который метил в них, не считаем.
+        if self.turn.is_none_or(|t| t.1.elapsed() < Duration::from_millis(400)) {
+            act = None;
+        }
         // Физические клавиши, чтобы работало и в русской раскладке.
         let pressed = |k: egui::Key| {
             cv.ui.input(|i| {

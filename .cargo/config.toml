@@ -1,3 +1,7 @@
+# popcnt и SSE4.2: есть во всех процессорах с 2009 года, оценка рук заметно быстрее.
+[target.'cfg(target_arch = "x86_64")']
+rustflags = ["-C", "target-cpu=x86-64-v2"]
+
 # Сборка .exe из Linux: cargo build --release --target x86_64-pc-windows-gnu
 [target.x86_64-pc-windows-gnu]
 linker = "x86_64-w64-mingw32-gcc"

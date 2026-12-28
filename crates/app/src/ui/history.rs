@@ -5,7 +5,7 @@ use super::{
     scene::{self, SeatInfo},
 };
 use crate::{
-    game::HERO,
+    game::{Game, HERO},
     money, signed,
     store::{AdviceRec, HandRecord},
 };
@@ -104,11 +104,14 @@ impl HistoryView {
         cv.text(pos2(592.0, 128.0), Align2::LEFT_CENTER, &format!("{}, блайнды {}/{}", h.table, money(h.sb), money(h.bb)), 16.0, MUTED, false);
         cv.toggle(rect(1640.0, 84.0, 260.0, 34.0), "Открыть все карты", &mut self.open_cards);
         let seats: [SeatInfo; SEATS] = std::array::from_fn(|i| SeatInfo {
-            name: h.seats[i].name.clone(),
+            name: Game::name(i).into(),
             cards: h.seats[i].cards.filter(|_| i == HERO || self.open_cards || (over && h.seats[i].shown)),
         });
-        let stage = cv.sub(rect(576.0, 130.0, 1330.0, 700.0), scene::SIZE);
-        scene::draw(&stage, Some(&state), &seats, &h.stacks(), h.bb);
+        // Кнопок в повторе нет, поэтому пустой низ сцены обрезаем.
+        let area = rect(592.0, 144.0, 1304.0, 688.0);
+        let stage = cv.sub(area, vec2(scene::SIZE.x, 912.0));
+        scene::draw(&stage, Some(&state), &seats, &h.stacks(), None);
+        cv.fill(rect(562.0, area.max.y, 1358.0, 1080.0 - area.max.y), 0.0, BG);
 
         // Управление
         let y = 846.0;
