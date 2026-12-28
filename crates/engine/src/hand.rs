@@ -295,6 +295,10 @@ impl Hand {
         self.total.iter().sum()
     }
 
+    pub fn button(&self) -> usize {
+        self.button
+    }
+
     pub fn to_act(&self) -> Option<usize> {
         self.to_act
     }
@@ -323,6 +327,11 @@ impl Hand {
     pub fn holes_after_end(&self) -> Option<[Option<[Card; 2]>; SEATS]> {
         self.result.as_ref()?;
         Some(std::array::from_fn(|i| self.dealt[i].then_some(self.holes[i])))
+    }
+
+    /// Весь борд для повтора. До конца раздачи возвращает None.
+    pub fn full_board_after_end(&self) -> Option<[Card; 5]> {
+        self.result.as_ref().map(|_| self.board_cards)
     }
 
     pub fn legal(&self, seat: usize) -> Legal {

@@ -14,14 +14,23 @@ use std::sync::{
 pub const BB: Chips = 2_000;
 pub const SB: Chips = 1_000;
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Stacks {
+    /// Каждую раздачу у всех по x bb.
+    Fixed(i64),
+    /// Каждую раздачу случайно от 20 до 250 bb.
+    Random,
+    /// Как в игре: выигранное остаётся на столе, кончился стек — новые 150 bb.
+    Carry,
+}
+
 #[derive(Clone, Debug)]
 pub struct SimConfig {
     pub hands: u64,
     pub session: u64,
     pub threads: usize,
     pub seed: u64,
-    /// Стеки: Some(x) — всем по x bb, None — случайно от 20 до 250 bb.
-    pub stack_bb: Option<i64>,
+    pub stacks: Stacks,
     pub brain: BrainConfig,
 }
 
@@ -154,10 +163,13 @@ fn run_session(cfg: &SimConfig, index: u64, hands: u64, brain: &mut Brain) -> Se
     let mut dossier = Dossier::default();
     let mut out = SessionOut::default();
     let mut notes: Vec<Note> = vec![];
+    let mut kept = [150 * BB; SEATS];
     for n in 0..hands {
-        let stacks: [Chips; SEATS] = std::array::from_fn(|_| match cfg.stack_bb {
-            Some(x) => x * BB,
-            None => (20 + rng.below(231) as Chips) * BB,
+        let stacks: [Chips; SEATS] = std::array::from_fn(|i| match cfg.stacks {
+            Stacks::Fixed(x) => x * BB,
+            Stacks::Random => (20 + rng.below(231) as Chips) * BB,
+            Stacks::Carry if kept[i] < if i == 0 { BB } else { 10 * BB } => 150 * BB,
+            Stacks::Carry => kept[i],
         });
         let mut hand =
             Hand::new(&HandConfig { stacks, button: (n % SEATS as u64) as usize, sb: SB, bb: BB }, &mut rng);
@@ -211,6 +223,7 @@ fn run_session(cfg: &SimConfig, index: u64, hands: u64, brain: &mut Brain) -> Se
             hand.apply(action).expect("игрок выбрал недопустимый ход");
         }
         let r = hand.result().unwrap();
+        kept = r.stacks;
         let bb = |c: Chips| c as f64 / BB as f64;
         let mine = bb(r.net[0]);
         out.chunk.push(mine);
@@ -354,7 +367,11 @@ fn summarize(cfg: &SimConfig, all: &[(u64, SessionOut)], seconds: f64) -> Report
         threads: cfg.threads,
         seed: cfg.seed,
         trials: cfg.brain.trials,
-        stacks: cfg.stack_bb.map_or("20–250 bb, случайно".into(), |x| format!("{x} bb")),
+        stacks: match cfg.stacks {
+            Stacks::Fixed(x) => format!("{x} bb"),
+            Stacks::Random => "20–250 bb, случайно".into(),
+            Stacks::Carry => "переходят из раздачи в раздачу".into(),
+        },
         dossier: cfg.brain.use_dossier,
         calibration,
     }
@@ -396,7 +413,7 @@ mod tests {
             session: 250,
             threads: 1,
             seed: 5,
-            stack_bb: None,
+            stacks: Stacks::Random,
             brain: BrainConfig { trials: 60, ..BrainConfig::fast() },
         };
         let a = run(&cfg, |_, _| {});

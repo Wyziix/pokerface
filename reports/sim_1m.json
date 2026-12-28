@@ -1,0 +1,313 @@
+{
+  "hands": 1000000,
+  "bb_per_100": 105.47131334999995,
+  "ci_low": 101.06724468316682,
+  "ci_high": 109.87538201683309,
+  "std_dev_bb_per_hand": 21.74854365639773,
+  "max_drawdown_bb": 1655.25,
+  "worst_session_bb": 1051.8335,
+  "losing_sessions_pct": 0.0,
+  "session_hands": 5000,
+  "vpip": 37.575500000000005,
+  "pfr": 11.6639,
+  "showdown_pct": 7.5341000000000005,
+  "bluff_hands": 90336,
+  "bluff_bb_per_hand": 0.9483050278958555,
+  "all_in_hands": 33340,
+  "all_in_bb_per_hand": 25.791035527894426,
+  "bots_bb_per_100": [
+    [
+      "осторожный",
+      23.043946150000004
+    ],
+    [
+      "агрессивный",
+      18.6487378
+    ],
+    [
+      "коллер",
+      -58.800851299999984
+    ],
+    [
+      "блефер",
+      13.519141650000003
+    ],
+    [
+      "случайный",
+      -101.88228764999997
+    ]
+  ],
+  "seconds": 51.144797692,
+  "hands_per_second": 19552.330737959273,
+  "threads": 4,
+  "seed": 2026,
+  "trials": 240,
+  "stacks": "150 bb",
+  "dossier": true,
+  "calibration": [
+    {
+      "kind": "чек",
+      "street": "префлоп",
+      "count": 32018,
+      "predicted": 0.8392136840458121,
+      "realized": 2.1627263258167284,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "чек",
+      "street": "флоп",
+      "count": 141546,
+      "predicted": 2.53867683820978,
+      "realized": 3.1307941058030613,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "чек",
+      "street": "тёрн",
+      "count": 93557,
+      "predicted": 4.756475704949286,
+      "realized": 4.508382681146253,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "чек",
+      "street": "ривер",
+      "count": 52123,
+      "predicted": 6.23279183929743,
+      "realized": 5.096337979394892,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.2916382178341803,
+      "equity_realized": 0.2846472919148922
+    },
+    {
+      "kind": "колл",
+      "street": "префлоп",
+      "count": 325951,
+      "predicted": 0.5107635207491883,
+      "realized": 2.561830236753377,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "колл",
+      "street": "флоп",
+      "count": 24404,
+      "predicted": 5.515161024664331,
+      "realized": 8.142724225536798,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "колл",
+      "street": "тёрн",
+      "count": 14166,
+      "predicted": 11.118429341304104,
+      "realized": 10.63372098686997,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "колл",
+      "street": "ривер",
+      "count": 6790,
+      "predicted": 12.491526702186734,
+      "realized": 15.020060088365243,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.0,
+      "equity_predicted": 0.44457684769109557,
+      "equity_realized": 0.5057009689478213
+    },
+    {
+      "kind": "ставка на ценность",
+      "street": "префлоп",
+      "count": 81153,
+      "predicted": 4.3144705267686865,
+      "realized": 8.60211935479896,
+      "fold_predicted": 0.3806986495546379,
+      "fold_realized": 0.3981122078050103,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "ставка на ценность",
+      "street": "флоп",
+      "count": 76306,
+      "predicted": 10.196154459032579,
+      "realized": 13.937511486645871,
+      "fold_predicted": 0.388855015877999,
+      "fold_realized": 0.4047388147721018,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "ставка на ценность",
+      "street": "тёрн",
+      "count": 45374,
+      "predicted": 21.944308814689354,
+      "realized": 21.97496915634504,
+      "fold_predicted": 0.34657458012634845,
+      "fold_realized": 0.3823555340062591,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "ставка на ценность",
+      "street": "ривер",
+      "count": 31196,
+      "predicted": 30.05168647332356,
+      "realized": 24.523790518015126,
+      "fold_predicted": 0.3402436744602755,
+      "fold_realized": 0.39581997692011794,
+      "equity_predicted": 0.6876133534350811,
+      "equity_realized": 0.591017516208071
+    },
+    {
+      "kind": "блеф",
+      "street": "префлоп",
+      "count": 40762,
+      "predicted": 2.9686038360573246,
+      "realized": 2.8015400372896324,
+      "fold_predicted": 0.6613357211330865,
+      "fold_realized": 0.5824787792551887,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "блеф",
+      "street": "флоп",
+      "count": 45764,
+      "predicted": 5.603345766035998,
+      "realized": 3.9692134210296306,
+      "fold_predicted": 0.6131470699627471,
+      "fold_realized": 0.4474259243073158,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "блеф",
+      "street": "тёрн",
+      "count": 14932,
+      "predicted": 7.291831764166009,
+      "realized": 3.168564157514064,
+      "fold_predicted": 0.5428676670888714,
+      "fold_realized": 0.38132869006161263,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "блеф",
+      "street": "ривер",
+      "count": 5557,
+      "predicted": 8.742843200041065,
+      "realized": 0.9667761382040669,
+      "fold_predicted": 0.5781319351296685,
+      "fold_realized": 0.4169515925859277,
+      "equity_predicted": 0.006512507378017368,
+      "equity_realized": 0.03753280839895013
+    },
+    {
+      "kind": "ва-банк",
+      "street": "префлоп",
+      "count": 8055,
+      "predicted": 39.520819825491756,
+      "realized": 26.80566418373681,
+      "fold_predicted": 0.6925320710697802,
+      "fold_realized": 0.6499068901303539,
+      "equity_predicted": 0.5134053070633177,
+      "equity_realized": 0.46914893617021275
+    },
+    {
+      "kind": "ва-банк",
+      "street": "флоп",
+      "count": 8580,
+      "predicted": 51.11373454345131,
+      "realized": 32.22900641025641,
+      "fold_predicted": 0.6366904621982908,
+      "fold_realized": 0.7594405594405594,
+      "equity_predicted": 0.5717123740561606,
+      "equity_realized": 0.5704941860465116
+    },
+    {
+      "kind": "ва-банк",
+      "street": "тёрн",
+      "count": 7043,
+      "predicted": 77.33738297292629,
+      "realized": 54.1862369018884,
+      "fold_predicted": 0.46273368363452877,
+      "fold_realized": 0.5308817265369871,
+      "equity_predicted": 0.6291129111428463,
+      "equity_realized": 0.5773809522689792
+    },
+    {
+      "kind": "ва-банк",
+      "street": "ривер",
+      "count": 9662,
+      "predicted": 104.86398440653463,
+      "realized": 86.27884578762162,
+      "fold_predicted": 0.3851471397045655,
+      "fold_realized": 0.4087145518526185,
+      "equity_predicted": 0.7043621875502204,
+      "equity_realized": 0.6630200127098562
+    },
+    {
+      "kind": "фолд",
+      "street": "префлоп",
+      "count": 608743,
+      "predicted": 0.0,
+      "realized": 0.0,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.2626280712878834,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "фолд",
+      "street": "флоп",
+      "count": 67461,
+      "predicted": 0.0,
+      "realized": 0.0,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.6262433109500304,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "фолд",
+      "street": "тёрн",
+      "count": 42599,
+      "predicted": 0.0,
+      "realized": 0.0,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.7351111528439634,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    },
+    {
+      "kind": "фолд",
+      "street": "ривер",
+      "count": 26657,
+      "predicted": 0.0,
+      "realized": 0.0,
+      "fold_predicted": 0.0,
+      "fold_realized": 0.789886333796001,
+      "equity_predicted": 0.0,
+      "equity_realized": 0.0
+    }
+  ]
+}

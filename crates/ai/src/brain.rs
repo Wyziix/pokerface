@@ -421,10 +421,9 @@ impl Brain {
                         reraised |= q[k] > 1.0 - p.reraise[k];
                     }
                 }
-                let ret;
-                if ncall == 0 {
+                let ret = if ncall == 0 {
                     // Все сбросили: забираем банк, наша лишняя ставка возвращается.
-                    ret = dead_money + contrib[..nopp].iter().sum::<f32>() + p.total;
+                    dead_money + contrib[..nopp].iter().sum::<f32>() + p.total
                 } else {
                     let mut total = p.total;
                     if reraised {
@@ -477,8 +476,8 @@ impl Brain {
                     a.called += 1.0;
                     a.share += (won / pot) as f64;
                     a.called_ret += (won - extra) as f64;
-                    ret = won + refund - extra;
-                }
+                    won + refund - extra
+                };
                 let net = (ret - p.cost) as f64;
                 a.ret += ret as f64;
                 a.ret2 += net * net;

@@ -2,5 +2,15 @@
 name = "app"
 version.workspace = true
 edition.workspace = true
+default-run = "pokerface"
+
+[[bin]]
+name = "pokerface"
+path = "src/main.rs"
 
 [dependencies]
+engine.workspace = true
+ai.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+eframe = { version = "0.38", default-features = false, features = ["glow", "x11", "wayland"] }

@@ -1,5 +1,5 @@
 use ai::BrainConfig;
-use sim::{run, Report, SimConfig};
+use sim::{run, Report, SimConfig, Stacks};
 use std::{
     io::{IsTerminal, Write},
     sync::atomic::{AtomicU64, Ordering},
@@ -7,11 +7,11 @@ use std::{
 
 const HELP: &str = "Симуляция: ИИ против пяти ботов
 
-  sim [--hands 1m] [--threads N] [--seed 1] [--stacks 150|random] [--trials 240]
+  sim [--hands 1m] [--threads N] [--seed 1] [--stacks 150|random|carry] [--trials 240]
       [--session 5000] [--no-dossier] [--calibration] [--json отчёт.json]
 
   --hands     сколько раздач: 500k, 1m, 100m (максимум 100m)
-  --stacks    стек каждого в больших блайндах или random (20–250)
+  --stacks    стек каждого в больших блайндах, random (20–250) или carry (как в игре)
   --trials    проб Монте-Карло на одно решение
   --session   раздач в сессии; в начале сессии досье пустые
   --calibration  сравнить обещанный EV с реальным итогом по видам ходов";
@@ -52,7 +52,7 @@ fn main() {
         session: 5_000,
         threads: std::thread::available_parallelism().map_or(1, |n| n.get()),
         seed: 1,
-        stack_bb: Some(150),
+        stacks: Stacks::Fixed(150),
         brain: brain.clone(),
     };
     let mut json = None;
@@ -67,9 +67,10 @@ fn main() {
             "--seed" => cfg.seed = val().parse().unwrap_or_else(|_| fail("--seed: нужно число")),
             "--trials" => brain.trials = val().parse().unwrap_or_else(|_| fail("--trials: нужно число")),
             "--stacks" => {
-                cfg.stack_bb = match val().as_str() {
-                    "random" => None,
-                    x => Some(x.parse().unwrap_or_else(|_| fail("--stacks: число или random"))),
+                cfg.stacks = match val().as_str() {
+                    "random" => Stacks::Random,
+                    "carry" => Stacks::Carry,
+                    x => Stacks::Fixed(x.parse().unwrap_or_else(|_| fail("--stacks: число, random или carry"))),
                 }
             }
             // Настройка мозга, для экспериментов.
@@ -87,7 +88,7 @@ fn main() {
     if cfg.hands == 0 || cfg.hands > 100_000_000 || cfg.session == 0 || cfg.threads == 0 || brain.trials == 0 {
         fail("раздач должно быть от 1 до 100m, остальные числа больше нуля");
     }
-    if cfg.stack_bb.is_some_and(|x| !(2..=10_000).contains(&x)) {
+    if matches!(cfg.stacks, Stacks::Fixed(x) if !(2..=10_000).contains(&x)) {
         fail("--stacks: от 2 до 10000 bb");
     }
     cfg.brain = brain;
